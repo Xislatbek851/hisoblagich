@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hisoblagich Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+        }
+
+        body {
+            background-color: #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .calc-container {
+            width: 100%;
+            max-width: 380px;
+            padding: 20px;
+            background: #000;
+            border-radius: 50px;
+        }
+
+        /* EKRANNI TO'G'IRLADIK */
+        .display-wrapper {
+            width: 100%;
+            height: 140px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: flex-end;
+            padding: 10px 25px;
+            overflow: hidden; /* Ortig'ini yashiradi */
+        }
+
+        #screen {
+            width: 100%;
+            background: transparent;
+            border: none;
+            color: #fff;
+            /* clamp() o'rniga dinamik JS o'lcham ishlatamiz, 
+               lekin boshlang'ich o'lchamni katta qilamiz */
+            font-size: 80px; 
+            text-align: right;
+            outline: none;
+            font-weight: 200;
+            letter-spacing: -1px;
+            white-space: nowrap; /* Bir qatorga qat'iy yopishtiradi */
+            overflow-x: auto; /* Agar sig'masa, surish imkonini beradi */
+            scrollbar-width: none; /* Scrollbarni yashiradi */
+        }
+
+        #screen::-webkit-scrollbar { display: none; } /* Chrome uchun scrollbarni yashirish */
+
+        .buttons-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+
+        button {
+            aspect-ratio: 1 / 1;
+            border: none;
+            border-radius: 50%;
+            font-size: 30px;
+            font-weight: 400;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-num { background-color: #333; color: #fff; }
+        .btn-top { background-color: #a5a5a5; color: #000; font-weight: 600; font-size: 24px; }
+        .btn-op { background-color: #ff9f0a; color: white; font-size: 36px; }
+
+        button:active { filter: brightness(1.5); transform: scale(0.92); }
+
+        .btn-zero {
+            grid-column: span 2;
+            aspect-ratio: auto;
+            border-radius: 100px;
+            justify-content: flex-start;
+            padding-left: 35px;
+        }
+
+        @media (max-width: 380px) {
+            .calc-container { padding: 15px; }
+            .buttons-grid { gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calc-container">
+        <div class="display-wrapper">
+            <!-- input o'rniga div ishlatish qulayroq (auto-scroll uchun) -->
+            <input type="text" id="screen" readonly value="0">
+        </div>
+        
+        <div class="buttons-grid">
+            <button class="btn-top" onclick="clearDisplay()">AC</button>
+            <button class="btn-top" onclick="del()">⌫</button>
+            <button class="btn-top" onclick="add('%')">%</button>
+            <button class="btn-op" onclick="add('/')">÷</button>
+
+            <button class="btn-num" onclick="add('7')">7</button>
+            <button class="btn-num" onclick="add('8')">8</button>
+            <button class="btn-num" onclick="add('9')">9</button>
+            <button class="btn-op" onclick="add('*')">×</button>
+
+            <button class="btn-num" onclick="add('4')">4</button>
+            <button class="btn-num" onclick="add('5')">5</button>
+            <button class="btn-num" onclick="add('6')">6</button>
+            <button class="btn-op" onclick="add('-')">−</button>
+
+            <button class="btn-num" onclick="add('1')">1</button>
+            <button class="btn-num" onclick="add('2')">2</button>
+            <button class="btn-num" onclick="add('3')">3</button>
+            <button class="btn-op" onclick="add('+')">+</button>
+
+            <button class="btn-num btn-zero" onclick="add('0')">0</button>
+            <button class="btn-num" onclick="add('.')">,</button>
+            <button class="btn-op" onclick="calculate()">=</button>
+        </div>
+    </div>
+
+    <script>
+        const screen = document.getElementById('screen');
+
+        function updateFontSize() {
+            const len = screen.value.length;
+            if (len < 7) screen.style.fontSize = "80px";
+            else if (len < 9) screen.style.fontSize = "65px";
+            else if (len < 12) screen.style.fontSize = "50px";
+            else screen.style.fontSize = "40px";
+            
+            // Doim oxirgi yozilgan songa avtomatik scroll qilish
+            screen.scrollLeft = screen.scrollWidth;
+        }
+
+        function add(val) {
+            if (screen.value === "0" && val !== ".") screen.value = val;
+            else screen.value += val;
+            updateFontSize();
+        }
+
+        function clearDisplay() { 
+            screen.value = "0"; 
+            updateFontSize();
+        }
+
+        function del() {
+            screen.value = screen.value.slice(0, -1);
+            if (screen.value === "") screen.value = "0";
+            updateFontSize();
+        }
+
+        function calculate() {
+            try {
+                let expression = screen.value.replace('×', '*').replace('÷', '/').replace(',', '.');
+                let result = eval(expression);
+                
+                // Natija juda uzun bo'lsa (masalan 0.333333333) qisqartirish
+                if (!Number.isInteger(result)) {
+                    result = parseFloat(result.toFixed(8));
+                }
+                
+                screen.value = result.toString();
+                updateFontSize();
+            } catch {
+                screen.value = "Error";
+                setTimeout(clearDisplay, 1000);
+            }
+        }
+    </script>
+</body>
+</html>
